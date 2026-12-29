@@ -81,11 +81,136 @@
         output.setSelectionRange(0, 0); output.type = visible ? 'text' : 'password';
       }
       copyLabel.textContent = 'Copied!';
+      // Save the copied password to the backend and to a local fallback list.
+      saveHistory(output.value);
       setTimeout(() => { copyLabel.textContent = 'Copy password'; }, 1600);
     } catch (_) {
       copyLabel.textContent = 'Select to copy'; output.type = 'text'; output.focus(); output.select();
     }
   });
+  // Copy Password History: show all passwords that were copied.
+  const HISTORY_KEY = 'keywise_copy_history';
+  const dashboardOverlay = $('dashboardOverlay'), dashboardList = $('dashboardList');
+  function readLocalHistory() {
+    try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch (_) { return []; }
+  }
+  function saveHistory(password) {
+    const entry = { password, savedAt: new Date().toISOString() };
+    try {
+      const list = readLocalHistory();
+      list.unshift(entry);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 200)));
+    } catch (_) {}
+    fetch('/api/save-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+      keepalive: true
+    }).catch(() => {});
+  }
+  async function loadDashboard() {
+    dashboardList.textContent = '';
+    const loading = document.createElement('p');
+    loading.className = 'dashboard-empty';
+    loading.textContent = 'Loading...';
+    dashboardList.appendChild(loading);
+    let items = null;
+    try {
+      const response = await fetch('/api/passwords', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Failed');
+      items = await response.json();
+    } catch (_) {
+      items = null;
+    }
+    if (items === null) items = readLocalHistory();
+    dashboardList.textContent = '';
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'dashboard-empty';
+      empty.textContent = 'No copied passwords yet.';
+      dashboardList.appendChild(empty);
+      return;
+    }
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'dashboard-item';
+      const pwd = document.createElement('code');
+      pwd.className = 'dashboard-password';
+      pwd.textContent = item.password;
+      const time = document.createElement('small');
+      time.className = 'dashboard-time';
+      time.textContent = item.savedAt ? new Date(item.savedAt).toLocaleString() : '';
+      const profileWrap = document.createElement('label');
+      profileWrap.className = 'dashboard-profile';
+      const profileInput = document.createElement('input');
+      profileInput.type = 'text';
+      profileInput.placeholder = 'Profile name / number';
+      profileInput.maxLength = 60;
+      profileInput.value = item.profile || '';
+      profileInput.setAttribute('aria-label', 'Profile name or number');
+      profileInput.addEventListener('change', () => updateHistoryProfile(item, profileInput.value.trim()));
+      profileWrap.appendChild(profileInput);
+      const del = document.createElement('button');
+      del.className = 'dashboard-delete';
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Delete password');
+      del.title = 'Delete';
+      del.textContent = '🗑';
+      del.addEventListener('click', () => deleteHistoryItem(item));
+      row.append(pwd, time, profileWrap, del);
+      dashboardList.appendChild(row);
+    });
+  }
+  async function updateHistoryProfile(item, profile) {
+    item.profile = profile;
+    try {
+      const list = readLocalHistory();
+      const index = list.findIndex(entry => entry.password === item.password && entry.savedAt === item.savedAt);
+      if (index !== -1) {
+        list[index].profile = profile;
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      }
+    } catch (_) {}
+    try {
+      await fetch('/api/passwords', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: item.password, savedAt: item.savedAt, profile })
+      });
+    } catch (_) {}
+  }
+  async function deleteHistoryItem(item) {
+    try {
+      const list = readLocalHistory();
+      const index = list.findIndex(entry => entry.password === item.password && entry.savedAt === item.savedAt);
+      if (index !== -1) {
+        list.splice(index, 1);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      }
+    } catch (_) {}
+    try {
+      await fetch('/api/passwords', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: item.password, savedAt: item.savedAt })
+      });
+    } catch (_) {}
+    loadDashboard();
+  }
+  function openDashboard() {
+    dashboardOverlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    loadDashboard();
+  }
+  function closeDashboard() {
+    dashboardOverlay.hidden = true;
+    document.body.style.overflow = '';
+  }
+  $('dashboardButton').addEventListener('click', openDashboard);
+  $('dashboardClose').addEventListener('click', closeDashboard);
+  dashboardOverlay.addEventListener('click', event => { if (event.target === dashboardOverlay) closeDashboard(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) closeDashboard(); });
+
   $('year').textContent = new Date().getFullYear();
   generate();
 })();
