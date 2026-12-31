@@ -17,6 +17,8 @@
 .dashboard-profile{flex:none}
 .dashboard-profile input{width:150px;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-family:inherit;font-size:12px;color:var(--ink);background:#fff;outline:none}
 .dashboard-profile input:focus{border-color:var(--purple)}
+.dashboard-copy{border:0;background:#fff;color:var(--purple);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit;flex:none}
+.dashboard-copy:hover{background:var(--lavender)}
 .dashboard-delete{border:0;background:#fff;color:#e35b67;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:14px;font-family:inherit;flex:none}
 .dashboard-delete:hover{background:#fdecee}
 .dashboard-empty{margin:0;color:var(--muted);font-size:13px;padding:8px 0}
@@ -65,5 +67,6 @@ html[data-theme="dark"] footer .footer-copy{color:#8a8c9e}
 html[data-theme="dark"] .dashboard-overlay{background:rgba(0,0,0,.6)}
 html[data-theme="dark"] .dashboard-panel{background:#1d1c2a;box-shadow:0 24px 60px rgba(0,0,0,.5)}
 html[data-theme="dark"] .dashboard-profile input{background:#16151f}
+html[data-theme="dark"] .dashboard-copy{background:#2a2740}
 html[data-theme="dark"] .dashboard-delete{background:#2a2740}
 html[data-theme="dark"] .dashboard-delete:hover{background:#3a2430}

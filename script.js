@@ -150,6 +150,13 @@
       profileInput.setAttribute('aria-label', 'Profile name or number');
       profileInput.addEventListener('change', () => updateHistoryProfile(item, profileInput.value.trim()));
       profileWrap.appendChild(profileInput);
+      const copy = document.createElement('button');
+      copy.className = 'dashboard-copy';
+      copy.type = 'button';
+      copy.setAttribute('aria-label', 'Copy password again');
+      copy.title = 'Copy';
+      copy.textContent = '📋';
+      copy.addEventListener('click', () => copyHistoryItem(item, copy));
       const del = document.createElement('button');
       del.className = 'dashboard-delete';
       del.type = 'button';
@@ -157,9 +164,32 @@
       del.title = 'Delete';
       del.textContent = '🗑';
       del.addEventListener('click', () => deleteHistoryItem(item));
-      row.append(pwd, time, profileWrap, del);
+      row.append(pwd, time, profileWrap, copy, del);
       dashboardList.appendChild(row);
     });
+  }
+  async function copyHistoryItem(item, button) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(item.password);
+      else {
+        const helper = document.createElement('textarea');
+        helper.value = item.password;
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(helper);
+        if (!ok) throw new Error('Copy failed');
+      }
+      button.textContent = '✓';
+      button.title = 'Copied';
+      setTimeout(() => { button.textContent = '📋'; button.title = 'Copy'; }, 1200);
+    } catch (_) {
+      button.textContent = '✕';
+      button.title = 'Copy failed';
+      setTimeout(() => { button.textContent = '📋'; button.title = 'Copy'; }, 1200);
+    }
   }
   async function updateHistoryProfile(item, profile) {
     item.profile = profile;
