@@ -211,6 +211,26 @@
   dashboardOverlay.addEventListener('click', event => { if (event.target === dashboardOverlay) closeDashboard(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && !dashboardOverlay.hidden) closeDashboard(); });
 
+  // Dark / light theme toggle.
+  const THEME_KEY = 'keywise_theme';
+  const themeToggle = $('themeToggle');
+  function applyTheme(theme) {
+    const dark = theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    themeToggle.textContent = dark ? '☀️' : '🌙';
+    themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#14131d' : '#ffffff');
+  }
+  let theme = 'light';
+  try { theme = localStorage.getItem(THEME_KEY) || 'light'; } catch (_) {}
+  applyTheme(theme);
+  themeToggle.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(theme);
+    try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+  });
+
   $('year').textContent = new Date().getFullYear();
   generate();
 })();
